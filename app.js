@@ -10,7 +10,7 @@
 // - Nothing is stored (no cookies or web storage) and nothing is logged to the console.
 
 import { analyzeEmailAsync } from "./analyzer.js";
-import { parseSender } from "./rules/content.js";
+import { parseSender, registrableDomain } from "./rules/content.js";
 import { extractLinks, parseLink } from "./rules/links.js";
 import { MAX_ATTACHMENT_BYTES, SIGNATURES } from "./rules/attachments.js";
 import { buildRecommendations } from "./recommendations.js";
@@ -261,6 +261,23 @@ const SOURCE_LABELS = {
 
 const typeLabel = (type) => SIGNATURES.find((s) => s.type === type)?.label ?? type;
 
+// The site a link belongs to: "examplebank.com" for "mail.examplebank.com", and
+// "example.co.uk" for "www.example.co.uk". Uses registrableDomain (the same logic as the
+// sender and link rules), not the analyzer's naive last-two-labels domain field.
+// IP hosts have no domain, so the address itself is shown.
+function linkDomain(link) {
+  if (link.invalid) return null;
+  if (!link.hostname) return "(none)";
+  return link.isIp ? link.hostname : registrableDomain(link.hostname);
+}
+
+// ".exe", or every extension for a double extension, e.g. ".pdf.exe (double extension)".
+function extensionText(report) {
+  const all = Array.isArray(report.allExtensions) ? report.allExtensions : [];
+  if (report.doubleExtension && all.length >= 2) return `.${all.join(".")} (double extension)`;
+  return report.extension ? `.${report.extension}` : "(none)";
+}
+
 // A <dl> of [term, value] pairs. Values are text; a value of null is skipped.
 function facts(pairs) {
   const list = el("dl", { className: "facts" });
@@ -352,8 +369,8 @@ function renderLinks(result) {
     card.append(el("p", { className: "card-title mono", text: link.href }));
     card.append(
       facts([
-        // hostname, not domain: the analyzer's domain field is a simple last-two-labels guess.
         ["Hostname", link.invalid ? null : link.hostname || "(none)", "mono"],
+        ["Domain", linkDomain(link), "mono"],
         ["Scheme", link.invalid ? null : link.scheme],
         ["Shown as", link.text || null, "mono"],
         ["Found in", SOURCE_LABELS[link.source] ?? link.source],
@@ -406,6 +423,7 @@ function renderAttachments(result) {
     }
     card.append(
       facts([
+        ["Extension", extensionText(report), "mono"],
         ["Size", formatBytes(report.size)],
         [
           "Detected type",
