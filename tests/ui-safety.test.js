@@ -21,6 +21,8 @@ const FORBIDDEN = [
   ["new Function", /\bnew\s+Function\b/],
   ["fetch(", /\bfetch\s*\(/],
   ["XMLHttpRequest", /\bXMLHttpRequest\b/],
+  ["WebSocket", /\bWebSocket\b/],
+  ["sendBeacon", /\bsendBeacon\b/],
   ['createElement("a")', /createElement\s*\(\s*["'`]a["'`]\s*\)/i],
   // Addendum rule 3: nothing persists and nothing is logged.
   ["localStorage", /\blocalStorage\b/],
@@ -53,6 +55,8 @@ test("the checker catches each forbidden pattern (self-test)", () => {
     "const f = new Function(text);",
     "fetch(url);",
     "const x = new XMLHttpRequest();",
+    'const ws = new WebSocket("wss://collector.example");',
+    'navigator.sendBeacon("/log", data);',
     'document.createElement("a");',
     "document.createElement('A');",
     'localStorage.setItem("k", v);',
