@@ -1,32 +1,106 @@
 # Phishing Email Detection Platform
 
-A cybersecurity class project for assessing phishing risk in fictional emails. The planned web app checks sender claims, message content, links, and attachments. It explains which indicators were found and how they contributed to the score.
+A cybersecurity class project that estimates the phishing risk of a fictional email. You paste in the sender, subject, and body, optionally add a URL and attachments, and the page returns a 0–100 risk score with a Low, Medium, or High classification. Every point is explained: the results list each indicator that was found, which link or file it came from, and what to do next. All analysis runs in your browser with plain JavaScript; nothing is sent to a server.
 
-**Project status:** Planning. The features and test results below describe the intended implementation and expected behavior.
+**Status: Implemented.** The web page, detection engine, and automated tests are complete.
 
-## How it works
+## How to run
 
-1. Enter a sender address, subject, and message body. Optionally add a URL or upload a sample attachment.
-2. Select **Analyze Email** to see the risk score, classification, findings, and recommended next steps.
-3. Select **Clear** to reset the form and results.
+The page must be served over HTTP. From the project folder:
 
-## Planned implementation
+```
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-The project uses HTML for the form and results, CSS for the responsive layout, and JavaScript for browser-side analysis. The planned entry point is `index.html`, with styles in `style.css` and detection logic in `app.js`. Once those files are in place, serve the project folder locally and open it in your browser.
+Then open <http://localhost:8000> in your browser.
 
-| Check | What the results will show |
+Opening `index.html` directly from disk (a `file://` address) won't work. The scripts are ES modules, which browsers refuse to load from `file://`, and the page's Content Security Policy only allows scripts and styles from the same origin as the page. No build step, npm packages, or API keys are needed.
+
+## How to test
+
+Requires Node.js 20 or newer, which provides the global Web Crypto API used for SHA-256 hashing.
+
+```
+npm test
+```
+
+This runs every file in `tests/` with Node's built-in test runner (`node --test`). GitHub Actions runs the same command on Node 22 for every pull request and every push to `main`.
+
+## How to use
+
+1. **Sender email address** (required): `name@domain` or `Name <name@domain>`.
+2. **Subject** (optional).
+3. **Message body** (required): plain text or pasted HTML, up to 100,000 characters. Links found in the body are listed below the field as you type.
+4. **Additional URL** (optional): a link to check on its own. It is never visited.
+5. **Attachments** (optional): up to 10 files. Files over 5 MB are listed but not read.
+6. Select **Analyze Email**. Invalid input is reported next to the field, and analysis doesn't run until it is fixed.
+7. Select **Clear** to empty the form and the results.
+
+The results panel shows:
+
+- **Score and classification**, with a short assessment.
+- **Recommendations** based on the classification and the categories that were triggered.
+- **Score breakdown**: each triggered category and its points, and the total.
+- **Findings**, grouped by category. Each finding quotes the phrase, names the link, or names the file that caused it.
+- **Links**: one card per link with its hostname, domain, scheme, displayed text, where it was found, and a plain-language explanation of every issue.
+- **Attachments**: one card per file with its extension, size, detected type, signature check, SHA-256 hash, and explanations.
+- **Warnings** for anything that could not be checked, such as a file over the size limit.
+
+## File structure
+
+| Path | Purpose |
 | --- | --- |
-| Sender and message | Urgency, threats, requests for credentials, unusual payment instructions, and mismatches between a claimed organization and the sender domain. |
-| Links | Scheme, hostname, domain, and an explanation for each flagged link. Checks cover IP-address hosts, misleading hostnames, unusual structures, and mismatches between a displayed link address and its destination. Links are extracted from plain text, pasted HTML, and the optional URL field. |
-| Attachments | Filename, extension, size, SHA-256 hash, and a signature comparison for supported formats. Findings explain risks associated with double extensions, unexpected scripts, and executables. The planned upload limit is 5 MB. |
+| `index.html` | Page structure, form, results panel, and Content Security Policy. |
+| `style.css` | Responsive layout (two columns on wide screens, one on narrow screens), dark mode, and reduced motion. |
+| `app.js` | Page logic: input validation, reading files as bytes, calling the analyzer, and rendering results with `textContent`. |
+| `analyzer.js` | Scoring core: categories, points, classification, and `analyzeEmail` / `analyzeEmailAsync`. DOM-free. |
+| `recommendations.js` | Builds the recommendations list from a result. DOM-free. |
+| `rules/content.js` | Urgency, threat, credential, and payment phrase rules, plus sender impersonation and lookalike-domain checks. |
+| `rules/links.js` | Link extraction (plain text, HTML anchors, URL field), parsing, and link checks. |
+| `rules/attachments.js` | Attachment inspection (extension, size, file signature, SHA-256) and the dangerous-attachment rule. |
+| `tests/` | Automated tests for every rule, the scoring, the recommendations, and static safety checks on the page code. |
+| `.github/workflows/test.yml` | GitHub Actions workflow that runs `npm test`. |
+
+## Checks
+
+**Content** (subject and body; case-insensitive, whole words only):
+
+- **Urgency**: e.g. "act now", "urgent", "within 24 hours", "final notice".
+- **Threats and pressure**: e.g. "will be suspended", "legal action", "unauthorized activity".
+- **Credential requests**: e.g. "password", "verify your account", "SSN", "PIN".
+- **Unusual payment requests**: e.g. "wire transfer", "gift card", "bitcoin", "overdue invoice". Findings note possible business email compromise (BEC).
+- **Sender impersonation**: a known organization (for example PayPal, Microsoft, the IRS, ULM, or the fictional Example Bank) is named in the display name, subject, or body, but the sender's domain is not that organization's domain or a subdomain of it.
+
+**Sender domain**:
+
+- **Lookalike domains**: a sender domain one character away from a known organization's domain, such as `paypa1.com`, is flagged as possible typosquatting.
+
+**Links** (from plain text, pasted HTML anchors, and the URL field):
+
+- Host is an IP address.
+- `@` before the host, which hides the real destination.
+- Misleading hostname: an organization's name appears in the hostname, but the host isn't on its domain (e.g. `paypal.com.secure-login.example`).
+- Punycode (`xn--`) hostnames.
+- Excessive complexity: over 100 characters, more than 4 hostname labels, 5 or more percent-encoded characters, or a non-standard port.
+- `javascript:` or `data:` links.
+- Misleading link text: the visible text shows one domain, but the link goes to another.
+- Every link also gets a scheme note. HTTPS is encrypted but doesn't prove a site is trustworthy, and HTTP is not encrypted.
+
+**Attachments**:
+
+- Dangerous extensions that can run code (e.g. `.exe`, `.scr`, `.js`, `.vbs`, `.ps1`, `.msi`, `.lnk`, `.iso`).
+- Macro-enabled Office files (`.docm`, `.xlsm`, `.pptm`).
+- Double extensions that disguise the real type, such as `report.pdf.exe`.
+- File signature (magic bytes) that doesn't match the extension, for PDF, PNG, JPEG, GIF, ZIP-based Office files, older Office files, and Windows executables. A matching signature is reported, but it does not mean the file is safe.
+- SHA-256 hash of every inspected file.
 
 ## Risk scoring
 
-Each triggered category adds points once per email. The results can list multiple findings within a category. The total is capped at 100.
+Each triggered category adds its points once per email, no matter how many findings it has. The total is capped at 100.
 
-| Indicator | Points |
+| Category | Points |
 | --- | ---: |
-| Urgency or threats | 15 |
+| Urgent or threatening language | 15 |
 | Request for sensitive information | 20 |
 | Sender identity mismatch | 20 |
 | Unusual payment request | 15 |
@@ -34,17 +108,25 @@ Each triggered category adds points once per email. The results can list multipl
 | Misleading link destination | 15 |
 | Potentially dangerous attachment | 15 |
 
-| Score | Assessment |
+| Score | Classification |
 | --- | --- |
-| 0–29 | Low risk. Review any findings shown. |
-| 30–59 | Medium risk. Review the message and verify the sender. |
-| 60–100 | High risk. Avoid interacting with the message and verify it through a separate, trusted channel. |
+| 0–29 | Low |
+| 30–59 | Medium |
+| 60–100 | High |
 
-The score reflects the rules triggered and their assigned weights. A low score leaves the email's legitimacy unverified.
+A low score means no strong indicators were found. It does not confirm that an email is legitimate.
+
+## Safety
+
+- **Browser only.** All analysis runs locally in the page. There is no backend, and the Content Security Policy blocks network requests (`connect-src 'none'`) and form submission.
+- **Links are never opened.** Links are parsed as text and shown as plain text. The page never fetches, visits, or previews them, and creates no clickable links for them.
+- **Files are never executed.** Attachments are read as bytes only, to check the signature and compute the hash. They are never opened, rendered, or run. Files over 5 MB are not read at all.
+- **No HTML injection.** Email content is only inserted with `textContent`, never `innerHTML`. `tests/ui-safety.test.js` fails the build if the page code uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, or web storage.
+- Use fictional emails and harmless sample files only.
 
 ## Test plan
 
-Use fictional messages and harmless sample files. Record the actual findings and scores alongside these expectations and save screenshots for the project report.
+Use fictional messages and harmless sample files.
 
 | Sample | Expected findings | Expected score |
 | --- | --- | --- |
@@ -57,8 +139,9 @@ Use fictional messages and harmless sample files. Record the actual findings and
 
 For the demo, combine an urgent password request, an IP-address URL, and a harmless file named `report.pdf.exe`. The expected score is **65/100 (High)** if only those four categories fire.
 
-## Safety and limitations
+## Limitations
 
-The design keeps analysis in the browser. It inspects links as text without visiting them or following redirects, and reads attachments as bytes without executing them, enabling macros, or rendering active content. Use fictional data for testing and keep real email contents and credentials out of the repository.
-
-An ordinary deadline can trigger the urgency rule, while a carefully worded phishing email can evade it. A dangerous-looking attachment can also produce a low overall score on its own, so the individual finding should stay visible. HTTPS and matching file signatures describe properties of a URL or file. They leave its safety unverified.
+- **No sender authentication.** The page makes no DNS lookups, so it can't check SPF, DKIM, or DMARC. A spoofed sender that uses the real domain is not detected.
+- **Keyword lists can miss or over-match.** The content rules match listed phrases. Phishing worded to avoid them isn't flagged, and harmless text that uses a listed word (for example "PIN") can be.
+- **Simplified domain logic.** Domains are compared using a short list of country second-level parts (such as `co.uk`) rather than the full public suffix list. Organization names only match whole hostname parts (between dots or hyphens), and the lookalike check skips names shorter than 5 characters.
+- **Limited file checks.** File signatures are only compared for the listed types. A matching signature or HTTPS describes a property of the file or link, not its safety. A single dangerous attachment adds 15 points, which is still a Low score on its own.
