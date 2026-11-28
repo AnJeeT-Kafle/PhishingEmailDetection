@@ -128,16 +128,17 @@ A low score means no strong indicators were found. It does not confirm that an e
 
 Use fictional messages and harmless sample files.
 
-| Sample | Expected findings | Expected score |
-| --- | --- | --- |
-| Routine university announcement | No indicators detected | 0 · Low |
-| Urgent password verification | Urgency and credential request | 35 · Medium |
-| Fictional bank impersonation with an IP-address link | Sender mismatch and suspicious URL | 35 · Medium |
-| Message with a harmless test file named `report.pdf.exe` | Potentially dangerous attachment | 15 · Low |
-| Routine message with a sample PDF | PDF signature matches and no indicators are detected | 0 · Low |
-| Urgent HTML message with different displayed and destination domains | Urgency and misleading link destination | 30 · Medium |
+| # | Sample | Expected findings | Expected score | Actual (browser) | Screenshot |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Routine university announcement | No indicators detected | 0 · Low | 0 · Low | [sample1-routine.png](docs/screenshots/sample1-routine.png) |
+| 2 | Urgent password verification | Urgency and credential request | 35 · Medium | 35 · Medium | [sample2-password.png](docs/screenshots/sample2-password.png) |
+| 3 | Fictional bank impersonation with an IP-address link | Sender mismatch and suspicious URL | 35 · Medium | 35 · Medium | [sample3-bank-impersonation.png](docs/screenshots/sample3-bank-impersonation.png) |
+| 4 | Message with a harmless test file named `report.pdf.exe` | Potentially dangerous attachment | 15 · Low | 15 · Low | [sample4-report-exe.png](docs/screenshots/sample4-report-exe.png) |
+| 5 | Routine message with a sample PDF | PDF signature matches and no indicators are detected | 0 · Low | 0 · Low | [sample5-pdf.png](docs/screenshots/sample5-pdf.png) |
+| 6 | Urgent HTML message with different displayed and destination domains | Urgency and misleading link destination | 30 · Medium | 30 · Medium | [sample6-misleading-link.png](docs/screenshots/sample6-misleading-link.png) |
+| 7 | Demo: urgent password request, IP-address URL, and harmless `report.pdf.exe` | Urgency, credential request, suspicious URL, and potentially dangerous attachment | 65 · High | 65 · High | [sample7-demo.png](docs/screenshots/sample7-demo.png) |
 
-For the demo, combine an urgent password request, an IP-address URL, and a harmless file named `report.pdf.exe`. The expected score is **65/100 (High)** if only those four categories fire.
+Samples are in samples/samples.json; run npm run samples to reproduce the table.
 
 ## Limitations
 
