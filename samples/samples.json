@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "title": "Routine university announcement",
+    "sender": "Northfield University Library <library@northfield-university.example>",
+    "subject": "Library hours for the winter break",
+    "body": "Hello students,\n\nThe main library will close at 6 pm from December 20 to January 3. Online journals and the study room booking page remain available during the break.\n\nEnjoy the holidays,\nNorthfield University Library",
+    "url": "",
+    "files": [],
+    "expectedScore": 0,
+    "expectedClassification": "Low",
+    "expectedCategories": []
+  },
+  {
+    "id": 2,
+    "title": "Urgent password verification",
+    "sender": "IT Help Desk <it-helpdesk@northfield-university.example>",
+    "subject": "Urgent: verify your email access",
+    "body": "Dear student,\n\nWe are upgrading the campus mail system. Reply to this message with your current password within 24 hours to keep your mailbox working.\n\nIT Help Desk",
+    "url": "",
+    "files": [],
+    "expectedScore": 35,
+    "expectedClassification": "Medium",
+    "expectedCategories": ["urgency_threat", "sensitive_info"]
+  },
+  {
+    "id": 3,
+    "title": "Fictional bank impersonation with an IP-address link",
+    "sender": "Example Bank <statements@eb-customer-care.example>",
+    "subject": "Your monthly statement is ready",
+    "body": "Hello,\n\nYour Example Bank statement for November is ready to view at http://192.0.2.44/statements/november\n\nThank you for banking with us.",
+    "url": "",
+    "files": [],
+    "expectedScore": 35,
+    "expectedClassification": "Medium",
+    "expectedCategories": ["sender_mismatch", "suspicious_url"]
+  },
+  {
+    "id": 4,
+    "title": "Message with a harmless test file named report.pdf.exe",
+    "sender": "Jordan Lee <jordan.lee@northfield-university.example>",
+    "subject": "Group project report",
+    "body": "Hi team,\n\nThe draft report for our group project is attached. Let me know what you think before Friday's meeting.\n\nJordan",
+    "url": "",
+    "files": ["report.pdf.exe"],
+    "expectedScore": 15,
+    "expectedClassification": "Low",
+    "expectedCategories": ["dangerous_attachment"]
+  },
+  {
+    "id": 5,
+    "title": "Routine message with a sample PDF",
+    "sender": "Registrar <registrar@northfield-university.example>",
+    "subject": "Spring course schedule",
+    "body": "Hello students,\n\nThe spring course schedule is attached as a PDF. Registration opens next month.\n\nOffice of the Registrar",
+    "url": "",
+    "files": ["sample.pdf"],
+    "expectedScore": 0,
+    "expectedClassification": "Low",
+    "expectedCategories": []
+  },
+  {
+    "id": 6,
+    "title": "Urgent HTML message with different displayed and destination domains",
+    "sender": "Account Services <notices@account-services.example>",
+    "subject": "Urgent: review your recent sign-in",
+    "body": "<p>Hello,</p>\n<p>We noticed a sign-in from a new device. Please review it at <a href=\"https://account-review.example/signin\">www.example.com/security</a>.</p>\n<p>Account Services</p>",
+    "url": "",
+    "files": [],
+    "expectedScore": 30,
+    "expectedClassification": "Medium",
+    "expectedCategories": ["urgency_threat", "misleading_link"]
+  },
+  {
+    "id": 7,
+    "title": "Demo: urgent password request, IP-address URL, and report.pdf.exe",
+    "sender": "IT Help Desk <it-helpdesk@northfield-university.example>",
+    "subject": "Urgent: password verification required",
+    "body": "Dear student,\n\nYour mailbox needs to be verified. Confirm your password at http://203.0.113.25/verify and open the attached report for instructions.\n\nIT Help Desk",
+    "url": "",
+    "files": ["report.pdf.exe"],
+    "expectedScore": 65,
+    "expectedClassification": "High",
+    "expectedCategories": ["urgency_threat", "sensitive_info", "suspicious_url", "dangerous_attachment"]
+  }
+]
